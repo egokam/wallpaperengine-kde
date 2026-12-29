@@ -42,18 +42,18 @@ After installation, open **Configure Desktop and Wallpaper → Wallpaper Type �
 
 ## Add local wallpapers
 
-If the installer does not detect an existing library, the default project library is:
+The plugin first uses a project-library path already saved in its settings. If none is saved, it
+checks the standard Linux Steam Workshop folder:
 
 ```text
-~/.local/share/wallpaperengine-kde/projects/
+~/.local/share/Steam/steamapps/workshop/content/431960/
 ```
 
-Put each wallpaper project folder directly inside this `projects/` folder. Each project folder
-normally contains `project.json` and its wallpaper files. Numbered folders such as `1606988281`
-are fine; the number is just the project ID. The layout should look like this:
+This is the folder that should directly contain the numbered wallpaper project folders. For
+example:
 
 ```text
-~/.local/share/wallpaperengine-kde/projects/
+~/.local/share/Steam/steamapps/workshop/content/431960/
 ├── 1606988281/
 │   ├── project.json
 │   ├── preview.jpg
@@ -64,12 +64,17 @@ are fine; the number is just the project ID. The layout should look like this:
     └── assets/
 ```
 
-In the wallpaper settings, use **Library** to select the **parent directory containing all the
-project folders**. For the example above, select
-`~/.local/share/wallpaperengine-kde/projects/`, not one of the numbered folders inside it. If your
-numbered folders are already together somewhere else, select their current parent directory; you do
-not need to move or copy them. Press **Refresh** after adding projects while the settings page is
-open. The plugin reads projects in place and does not rewrite them.
+If that Steam folder is not present, the plugin checks local wallpaper project folders in
+`~/Documents/wallpapers/`, then falls back to this standalone library:
+
+```text
+~/.local/share/wallpaperengine-kde/projects/
+```
+
+In wallpaper settings, use **Library** to select the parent directory containing the project
+folders. Select `431960/`, not one of its numbered folders. You can also choose any other parent
+directory; projects do not need to be moved or copied. Press **Refresh** after adding projects while
+the settings page is open. Each project folder must contain `project.json`.
 
 ## Shared assets and licensing
 
