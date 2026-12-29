@@ -42,27 +42,34 @@ After installation, open **Configure Desktop and Wallpaper → Wallpaper Type �
 
 ## Add local wallpapers
 
-The default project library is:
+If the installer does not detect an existing library, the default project library is:
 
 ```text
 ~/.local/share/wallpaperengine-kde/projects/
 ```
 
-Put each project in its own child folder. A project folder normally contains `project.json` and its project files:
+Put each wallpaper project folder directly inside this `projects/` folder. Each project folder
+normally contains `project.json` and its wallpaper files. Numbered folders such as `1606988281`
+are fine; the number is just the project ID. The layout should look like this:
 
 ```text
-projects/
-├── project-id-a/
+~/.local/share/wallpaperengine-kde/projects/
+├── 1606988281/
 │   ├── project.json
 │   ├── preview.jpg
 │   └── scene.pkg
-└── project-id-b/
+└── 1628422339/
     ├── project.json
     ├── index.html
     └── assets/
 ```
 
-Choose the parent folder with **Library** in the wallpaper picker, then use **Refresh** if you add projects while the settings page is open. You can also keep projects in another directory and select it there. The plugin reads files in place; it does not move or rewrite your projects.
+In the wallpaper settings, use **Library** to select the **parent directory containing all the
+project folders**. For the example above, select
+`~/.local/share/wallpaperengine-kde/projects/`, not one of the numbered folders inside it. If your
+numbered folders are already together somewhere else, select their current parent directory; you do
+not need to move or copy them. Press **Refresh** after adding projects while the settings page is
+open. The plugin reads projects in place and does not rewrite them.
 
 ## Shared assets and licensing
 
