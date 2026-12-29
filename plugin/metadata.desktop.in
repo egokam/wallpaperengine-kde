@@ -1,0 +1,15 @@
+[Desktop Entry]
+Encoding=UTF-8
+Name=WallpaperEngine KDE
+Type=Service
+Icon=preferences-desktop-wallpaper
+Comment=Wallpaper Engine for KDE
+
+X-Plasma-MainScript=ui/main.qml
+X-KDE-ServiceTypes=Plasma/Wallpaper
+X-KDE-ParentApp=org.kde.plasmashell
+X-KDE-PluginInfo-Name=com.github.egokam.wallpaperEngineKde
+X-KDE-PluginInfo-Author=egokam (standalone-path fork)
+X-KDE-PluginInfo-Category=
+X-KDE-PluginInfo-License=GPLv2+
+X-KDE-PluginInfo-Version=@PROJECT_VERSION@

@@ -1,0 +1,6 @@
+singleton Common Common.qml
+
+WindowModel WindowModel.qml
+PowerSource PowerSource.qml
+Pyext Pyext.qml
+VideoListModel VideoListModel.qml

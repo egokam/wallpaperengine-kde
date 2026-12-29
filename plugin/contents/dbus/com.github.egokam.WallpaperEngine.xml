@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE node PUBLIC
+   "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
+   "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<!--
+  Wallpaper Engine plugin D-Bus session-bus surface.
+
+  Service:   com.github.egokam.WallpaperEngine
+  Object:    /WallpaperEngine
+
+  CLI usage:
+      qdbus com.github.egokam.WallpaperEngine /WallpaperEngine Next
+      qdbus com.github.egokam.WallpaperEngine /WallpaperEngine \
+            ActivatePlaylist "favorites"
+
+  Multi-monitor: first-plasmoid-wins service ownership. The second
+  plasmoid logs "service already registered" and goes silent, but every
+  write method below (Next/Previous/Pause/Resume/Toggle/Mute/Unmute/
+  ToggleMute/ActivatePlaylist/Reload) reaches every screen: the owning
+  plasmoid broadcasts to every registered controller in the process.
+  CurrentWorkshopId/CurrentPlaylistId/CurrentItemIndex/IsPaused and
+  WallpaperChanged answer for the owning plasmoid's own screen only.
+
+  See src/WekControl.{hpp,cpp} for the C++ implementation.
+-->
+<node>
+  <interface name="com.github.egokam.WallpaperEngine">
+    <method name="Next"/>
+    <method name="Previous"/>
+    <method name="Pause"/>
+    <method name="Resume"/>
+    <method name="Toggle"/>
+    <method name="Mute"/>
+    <method name="Unmute"/>
+    <method name="ToggleMute"/>
+    <method name="ActivatePlaylist">
+      <arg name="id" type="s" direction="in"/>
+    </method>
+    <method name="Reload"/>
+    <method name="CurrentWorkshopId">
+      <arg name="value" type="s" direction="out"/>
+    </method>
+    <method name="CurrentPlaylistId">
+      <arg name="value" type="s" direction="out"/>
+    </method>
+    <method name="CurrentItemIndex">
+      <arg name="value" type="i" direction="out"/>
+    </method>
+    <method name="IsPaused">
+      <arg name="value" type="b" direction="out"/>
+    </method>
+    <signal name="WallpaperChanged">
+      <arg name="workshopId" type="s"/>
+      <arg name="playlistId" type="s"/>
+    </signal>
+  </interface>
+</node>

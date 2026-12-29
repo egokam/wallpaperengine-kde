@@ -1,0 +1,29 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "egokam (standalone-path fork)"
+            },
+            {
+                "Name": "catsout (original author)"
+            },
+            {
+                "Name": "egokam (standalone-path fork)"
+            }
+        ],
+        "Category": "",
+        "Description": "Run locally available Wallpaper Engine Scene, Web and Video wallpapers in KDE Plasma",
+        "Icon": "preferences-desktop-wallpaper",
+        "Id": "com.github.egokam.wallpaperEngineKde",
+        "License": "GPLv2+",
+        "Name": "WallpaperEngine KDE",
+        "ServiceTypes": [
+            "Plasma/Wallpaper"
+        ],
+        "Version": "@PROJECT_VERSION@"
+    },
+    "X-KDE-ParentApp": "org.kde.plasmashell",
+    "X-Plasma-MainScript": "ui/main.qml",
+    "X-Plasma-MainScriptDomain": "plasma_wallpaper_com.github.egokam.wallpaperEngineKde"
+}

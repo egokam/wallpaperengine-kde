@@ -1,0 +1,216 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+data_home=${XDG_DATA_HOME:-"$HOME/.local/share"}
+config_home=${XDG_CONFIG_HOME:-"$HOME/.config"}
+plugin_id='com.github.egokam.wallpaperEngineKde'
+qml_rel='lib/qml/com/github/egokam/wallpaperEngineKde'
+qml_dir="$HOME/.local/$qml_rel"
+plugin_dir="$data_home/plasma/wallpapers/$plugin_id"
+env_file="$config_home/plasma-workspace/env/wallpaperengine-kde.sh"
+assets_arg=''
+projects_arg=''
+no_deps=0
+uninstall=0
+
+usage() {
+    cat <<'EOF'
+Usage: ./install.sh [options]
+
+Build and install WallpaperEngine KDE into the current user's Plasma 6 setup.
+
+Options:
+  --assets-dir DIR    Use an existing local Wallpaper Engine assets directory
+  --projects-dir DIR  Use a folder containing local wallpaper project folders
+  --no-deps           Skip package-manager dependency installation
+  --uninstall         Remove this plugin and its QML module; keep user data
+  -h, --help          Show this help
+EOF
+}
+
+while (($#)); do
+    case "$1" in
+        --assets-dir)
+            (($# >= 2)) || { echo 'Missing value for --assets-dir' >&2; exit 2; }
+            assets_arg=$2
+            shift 2
+            ;;
+        --projects-dir)
+            (($# >= 2)) || { echo 'Missing value for --projects-dir' >&2; exit 2; }
+            projects_arg=$2
+            shift 2
+            ;;
+        --no-deps) no_deps=1; shift ;;
+        --uninstall) uninstall=1; shift ;;
+        -h|--help) usage; exit 0 ;;
+        *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
+    esac
+done
+
+write_path_setting() {
+    local setting=$1
+    local path=$2
+    local dir="$config_home/wallpaperengine-kde"
+    mkdir -p "$dir"
+    local tmp="$dir/.$setting.tmp.$$"
+    printf '%s\n' "$path" > "$tmp"
+    chmod 600 "$tmp"
+    mv -f -- "$tmp" "$dir/$setting"
+}
+
+if ((uninstall)); then
+    rm -rf -- "$plugin_dir" "$qml_dir"
+    if [[ -f "$env_file" ]] && grep -q '^# Managed by wallpaperengine-kde installer$' "$env_file"; then
+        rm -f -- "$env_file"
+    fi
+    echo 'Removed the WallpaperEngine KDE plugin. Project files, assets, and saved path settings were kept.'
+    exit 0
+fi
+
+if ! command -v plasmashell >/dev/null 2>&1; then
+    echo 'plasmashell was not found. Install KDE Plasma 6 before installing this plugin.' >&2
+    exit 1
+fi
+plasma_version=$(plasmashell --version 2>&1 | sed -nE 's/.* ([0-9]+\.[0-9]+(\.[0-9]+)?).*/\1/p' | head -n 1)
+if [[ -z "$plasma_version" || "${plasma_version%%.*}" != 6 ]]; then
+    echo "This build requires KDE Plasma 6; detected '${plasma_version:-unknown}'." >&2
+    exit 1
+fi
+echo "Detected KDE Plasma $plasma_version."
+
+as_root() {
+    if ((EUID == 0)); then
+        "$@"
+    else
+        sudo "$@"
+    fi
+}
+
+install_dependencies() {
+    if command -v pacman >/dev/null 2>&1; then
+        as_root pacman -S --needed \
+            base-devel git clang cmake ninja extra-cmake-modules vulkan-headers \
+            plasma-workspace plasma5support kwindowsystem libplasma plasma-activities \
+            kconfig kcoreaddons kpackage knotifications kcrash kglobalaccel ki18n kxmlgui \
+            fontconfig qt6-base qt6-declarative qt6-webchannel qt6-webengine mpv lz4 \
+            freetype2 libpulse libglvnd mesa vulkan-icd-loader
+    elif command -v apt-get >/dev/null 2>&1; then
+        as_root apt-get update
+        as_root apt-get install -y \
+            git clang cmake ninja-build extra-cmake-modules pkg-config libvulkan-dev \
+            libkf6package-dev libkf6config-dev libkf6notifications-dev libkf6crash-dev \
+            libkf6globalaccel-dev libkf6i18n-dev libkf6xmlgui-dev libplasma-dev \
+            libplasmaactivities-dev plasma-workspace-dev qt6-base-dev qt6-base-private-dev \
+            qt6-declarative-dev qml6-module-qt-labs-platform qt6-webchannel-dev qt6-webengine-dev libmpv-dev liblz4-dev \
+            libfreetype-dev libfontconfig-dev libpulse-dev libegl-dev libgl-dev libgbm-dev
+    elif command -v dnf >/dev/null 2>&1; then
+        as_root dnf install -y \
+            git clang cmake ninja-build extra-cmake-modules vulkan-headers vulkan-loader-devel \
+            plasma-workspace plasma5support kf6-kwindowsystem-devel libplasma-devel \
+            plasma-activities-devel kf6-kpackage-devel kf6-kconfig-devel \
+            kf6-knotifications-devel kf6-kcrash-devel kf6-kglobalaccel-devel \
+            kf6-ki18n-devel kf6-kxmlgui-devel qt6-qtbase-devel qt6-qtbase-private-devel \
+            qt6-qtdeclarative-devel qt6-qtwebchannel-devel qt6-qtwebengine-devel \
+            mpv-devel lz4-devel freetype-devel fontconfig-devel pulseaudio-libs-devel \
+            mesa-libGL-devel libglvnd-devel libgbm-devel pkgconf-pkg-config
+    else
+        echo 'No supported package manager found (pacman, apt-get, or dnf).' >&2
+        echo 'Install the build dependencies listed in README.md and rerun with --no-deps.' >&2
+        exit 1
+    fi
+}
+
+if ((!no_deps)); then
+    install_dependencies
+fi
+
+if [[ ! -f "$repo_root/src/backend_scene/CMakeLists.txt" ]]; then
+    if git -C "$repo_root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        git -C "$repo_root" submodule update --init --recursive
+    else
+        echo 'The scene renderer source is missing. Clone the repository with --recurse-submodules.' >&2
+        exit 1
+    fi
+fi
+if [[ ! -f "$repo_root/src/backend_scene/CMakeLists.txt" ]]; then
+    echo 'Could not find the bundled Scene renderer source.' >&2
+    exit 1
+fi
+
+mkdir -p "$data_home/wallpaperengine-kde/projects" "$data_home/wallpaperengine-kde/assets"
+
+if [[ -n "$assets_arg" ]]; then
+    assets_path=$(realpath -e -- "$assets_arg")
+    if [[ ! -d "$assets_path/materials" ]]; then
+        echo "'$assets_path' does not look like a Wallpaper Engine assets directory (materials/ is missing)." >&2
+        exit 1
+    fi
+    write_path_setting assets-path "$assets_path"
+else
+    # Discover old user installations without copying or linking their files.
+    candidates=(
+        "$data_home/linux-wallpaperengine-kde/assets"
+        "$data_home/Steam/steamapps/common/wallpaper_engine/assets"
+        "$HOME/.steam/steam/steamapps/common/wallpaper_engine/assets"
+        "$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common/wallpaper_engine/assets"
+    )
+    for candidate in "${candidates[@]}"; do
+        if [[ -d "$candidate/materials" ]]; then
+            write_path_setting assets-path "$(realpath -e -- "$candidate")"
+            break
+        fi
+    done
+fi
+
+if [[ -n "$projects_arg" ]]; then
+    projects_path=$(realpath -e -- "$projects_arg")
+    [[ -d "$projects_path" ]] || { echo "Not a directory: $projects_path" >&2; exit 1; }
+    write_path_setting projects-path "$projects_path"
+else
+    while IFS= read -r -d '' candidate; do
+        if find "$candidate" -mindepth 2 -maxdepth 2 -type f -name project.json -print -quit | grep -q .; then
+            write_path_setting projects-path "$(realpath -e -- "$candidate")"
+            break
+        fi
+    done < <(find "$HOME/Documents/wallpapers" -maxdepth 4 -type d \( -path '*/projects/myprojects' -o -path '*/projects/workshop' \) -print0 2>/dev/null)
+fi
+
+build_dir="$repo_root/build"
+cmake -S "$repo_root" -B "$build_dir" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX="$HOME/.local"
+cmake --build "$build_dir" --parallel "$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
+cmake --install "$build_dir"
+
+mkdir -p "$(dirname -- "$env_file")"
+if [[ -e "$env_file" ]] && ! grep -q '^# Managed by wallpaperengine-kde installer$' "$env_file"; then
+    echo "Refusing to overwrite existing Plasma environment file: $env_file" >&2
+    echo "Add $HOME/.local/lib/qml to QML_IMPORT_PATH manually." >&2
+    exit 1
+fi
+cat > "$env_file" <<EOF
+# Managed by wallpaperengine-kde installer
+export QML_IMPORT_PATH="$HOME/.local/lib/qml\${QML_IMPORT_PATH:+:\$QML_IMPORT_PATH}"
+EOF
+
+if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
+    current_qml_path=$(systemctl --user show-environment | sed -n 's/^QML_IMPORT_PATH=//p' | head -n 1)
+    case ":$current_qml_path:" in
+        *":$HOME/.local/lib/qml:"*) ;;
+        *)
+            if [[ -n "$current_qml_path" ]]; then
+                current_qml_path="$HOME/.local/lib/qml:$current_qml_path"
+            else
+                current_qml_path="$HOME/.local/lib/qml"
+            fi
+            systemctl --user set-environment "QML_IMPORT_PATH=$current_qml_path" || true
+            ;;
+    esac
+fi
+
+echo 'Installed the Plasma wallpaper plugin and native Scene renderer.'
+echo "Project library: $(cat "$config_home/wallpaperengine-kde/projects-path" 2>/dev/null || printf '%s' "$data_home/wallpaperengine-kde/projects")"
+echo "Assets: $(cat "$config_home/wallpaperengine-kde/assets-path" 2>/dev/null || printf '%s' "$data_home/wallpaperengine-kde/assets")"
+echo 'Open Configure Desktop and Wallpaper → Wallpaper Type → WallpaperEngine KDE.'
+echo 'Restart Plasma or log out and back in if the plugin does not appear immediately.'

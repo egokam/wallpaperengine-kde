@@ -1,0 +1,195 @@
+wallpaper-engine-kde-plugin (1.5.5) unstable; urgency=medium
+
+  * Add standalone project and asset paths, local project discovery, and a
+    user-local installer and uninstaller without a Steam runtime requirement.
+  * Keep proprietary assets and wallpaper projects out of the source package.
+
+ -- egokam <egokam@users.noreply.github.com>  Tue, 29 Dec 2026 12:00:00 +0000
+
+wallpaper-engine-kde-plugin (1.5.4) unstable; urgency=medium
+
+  * Particles drawn through the geometry shader, which covers most particles
+    in most scenes, show again on Wallpaper Engine installs with the
+    December 2026 update. 1.5.3 fixed their shaders but left a new fade
+    parameter at zero, which made them fully transparent.
+  * Groups rigged to a puppet's attachment follow its bone, as image layers
+    already did. Hair or accessories grouped on a character's head no longer
+    hang below it (seen in Workshop scene 3462491575).
+
+ -- CaptSilver <591618+CaptSilver@users.noreply.github.com>  Tue, 15 Dec 2026 00:00:00 +0000
+
+wallpaper-engine-kde-plugin (1.5.3) unstable; urgency=medium
+
+  * Particles, generic and billboard layers draw again after Wallpaper
+    Engine's 2026-12-14 update rewrote its stock shaders. Soft-blended
+    particles fade against the scene depth, and volumetric light shaders get
+    their new depth texture.
+  * Text layers are sized like Wallpaper Engine's and grow when a script
+    fills them with more text. Keyframed text animations play, and
+    thisLayer.size reports the laid-out box. Spaces and zero-width
+    characters a font lacks no longer draw a missing-glyph box, and full-
+    width punctuation uses the CJK fallback font.
+  * Image alignment honours the layer's scale and rotation, and child layers
+    keep their position.
+  * A lost GPU device or a failed frame rebuilds the renderer with backoff,
+    and a paused scene stays paused. A scene teardown stuck in the GPU
+    driver no longer holds up other scenes or plasmashell's exit.
+  * Scripts: duplicate layer names no longer collide, mid-line ES imports
+    parse, getAnimation() controls keyframed effect constants, and script
+    compile errors are logged.
+  * Web wallpapers too large to load inline (over 2 MiB once encoded) load
+    from their file.
+  * A paused video wallpaper redraws after a resize or display-scale change.
+
+ -- CaptSilver <591618+CaptSilver@users.noreply.github.com>  Mon, 14 Dec 2026 00:00:00 +0000
+
+wallpaper-engine-kde-plugin (1.5.1) unstable; urgency=medium
+
+  * Web wallpapers load again on Qt 6.8 (Debian 13): QtWebView.qml's
+    versioned QtQuick 2.5 import hid Binding.restoreMode, so every web
+    wallpaper failed before the web view started.
+  * Pause: the default mode now pauses behind maximized and fullscreen
+    windows, including borderless game windows that cover the screen;
+    pause-mode changes apply at once; VT switches pause the renderer;
+    screen-lock state is resynced at startup and when the locker restarts;
+    Show Desktop keeps the wallpaper playing; a user Pause survives a
+    plasmashell restart.
+  * D-Bus control and global shortcuts reach the wallpaper on every screen;
+    new IsPaused getter; global shortcuts are registered only in
+    plasmashell; optional log of which window caused a pause.
+  * Scene rendering: bloom spread follows the output resolution, HDR bloom's
+    soft knee uses the scene's feather setting, and scripted bloom strength
+    and threshold take effect; effects bound to user properties or scripts
+    toggle live without a reload; keyframed effect constants animate;
+    user-property changes reach model and particle shaders.
+  * Scene rendering fixes for The Gaze of Signalis (texture variants,
+    fullscreen layers, screen-blend glows), Ender Gengar's eyes, the night
+    side of normal-mapped models drawn at small scale (Real-Time Earth),
+    Game of Life's render graph cycle, self-referencing compose layers, toon
+    and normal-map shading, Shine and god-ray colours, puppet layers dimmed
+    twice, translucent materials writing depth, stale cached effect passes,
+    and models or lights authored as hidden still drawing.
+  * Media and audio: system audio capture is on by default; Now Playing
+    album art via $mediaThumbnail; media events reach text and colour
+    scripts and the current track is replayed when scripts start; album art
+    no longer vanishes after a track change; browser media prefers
+    plasma-browser-integration's player; script timers act on the layer that
+    scheduled them; audio no longer garbles when the output device reopens
+    at a different rate or channel count.
+  * Video: hardware decoding picks the right GPU on Intel+NVIDIA laptops;
+    video textures pause with the wallpaper; the GL sync object libmpv
+    0.40-0.41 leaked per frame is fixed for video wallpapers and scene video
+    textures (about 2 GiB an hour with three video wallpapers on NVIDIA);
+    switching away from a video no longer freezes plasmashell; opt-in
+    power-saving setting (mpv fast profile).
+  * Wallpaper switching: the previous wallpaper stays up until the new one
+    draws its first frame, then fades out, keeping its own settings; the old
+    scene is torn down off Qt's render thread, so switching no longer stalls
+    plasmashell's panels.
+  * Performance: textures decoded on a worker pool, preprocessed shaders
+    cached, render targets created on demand and released when unused, GPU
+    memory freed on reload and switch, pipeline layouts no longer pile up,
+    silent scenes release the audio output so the audio codec can power
+    down.
+  * Stability: Qt 6.11 and 6.12 crashes on the settings page (animated
+    previews, pending promises, moc), plugin unloaded while its threads ran,
+    Bluetooth headset or default-sink change crash (#42), audio crash and
+    hang on scene teardown, a few-second GPU stall no longer rebuilds the
+    renderer, no crash without a Vulkan loader, Vulkan to GL frame hand-off
+    synchronized.
+  * Settings: the properties panel hides rows whose condition is false,
+    drops Wallpaper Engine's U+3164 indent filler and greys out properties
+    the wallpaper never reads; Verbose logging switch; notification and
+    shortcut strings translatable; file:// paths accepted; stale compiled
+    QML purged after upgrades.
+  * Logging: renderer info lines are off unless WEKDE_LOG_INFO=1 is set, and
+    log lines no longer interleave between threads.
+  * Packaging: the KWindowSystem QML module is now a runtime dependency;
+    license manifests attribute the vendored qwebchannel.js.
+
+ -- CaptSilver <591618+CaptSilver@users.noreply.github.com>  Thu, 10 Dec 2026 00:00:00 +0000
+
+wallpaper-engine-kde-plugin (1.5) unstable; urgency=medium
+
+  * Scene rendering: 32-bit model indices, model-parented layer placement,
+    puppet rest poses and solid-layer colors, card winding, normal transforms,
+    equirect skybox pass, compose-layer camera, text effect chains and CJK
+    text measurement.
+  * Anti-aliasing and render-resolution settings; MSAA tiered from output size
+    and pass count; exact frame pacing at the display's refresh rate.
+  * Web wallpapers: one WebEngine profile per wallpaper shared across views,
+    web-to-web switching rebuilds the backend, push* properties writable,
+    file:// subresources allowed, bridge setters routed through a QML-only
+    controller.
+  * Video: failed mpv render contexts are reported; libmpv shutdown no longer
+    blocks the render thread; hardware decoding gated on EGL, GL and GBM.
+  * Playlists: manual navigation, merged concurrent edits, star the clicked tile.
+  * Pause now stops the renderer; VT-switch handling revived; the diagnostics
+    bundle scrubs the home path and is written where the user picks.
+  * Stability: TextureNode redraw use-after-free, texture budget counting
+    retained bytes with a runtime override, stale compiled-QML cache purged,
+    hostile-input and worker-lifetime hardening, decoder leaks and load abort.
+  * Fonts resolved through fontconfig; translations packaged.
+  * Packaging: self-contained SRPM for Fedora, openSUSE Tumbleweed and Mageia
+    from one spec; CI builds the .deb (Ubuntu LTS, Debian stable), .rpm and
+    Arch package and attaches them to releases; catsout shim package and
+    config migration removed.
+
+ -- CaptSilver <591618+CaptSilver@users.noreply.github.com>  Sat, 19 Sep 2026 00:00:00 +0000
+
+wallpaper-engine-kde-plugin (1.4) unstable; urgency=medium
+
+  * Wallpaper playlists: editor with ordered and shuffle playback, per-monitor scope.
+  * Many scene-rendering fixes: puppet rigs and attachments, scripted clocks and
+    text, animation-layer blending, scene-lighting flicker, and long-runtime
+    pixelation on scenes left running for hours.
+  * Volumetric fog lighting for scene wallpapers.
+  * Web wallpapers: sandbox file:// access, gate feature permissions, cap the HTTP cache.
+  * Pause the renderer on screen lock and screensaver activation.
+  * Stability: fix plasmashell crashes and data races (texture-cache use-after-free,
+    shader-compile and audio-capture races, malformed-model guards).
+  * Lower CPU and memory use, and faster wallpaper load, across the renderer.
+  * Packaging: Arch PKGBUILD and a complete Debian build; translatable UI and
+    accessibility support.
+
+ -- CaptSilver <591618+CaptSilver@users.noreply.github.com>  Sat, 11 Jul 2026 00:00:00 +0000
+
+wallpaper-engine-kde-plugin (1.3) unstable; urgency=medium
+
+  * Plugin URI renamed: com.github.catsout.wallpaperEngineKde
+    -> com.github.egokam.wallpaperEngineKde.
+  * Transitional shim package preserves existing user selectors.
+  * Auto-fallback runs migration script silently on first plugin load.
+  * New file: /usr/bin/wek-migrate-from-catsout.
+
+ -- CaptSilver <591618+CaptSilver@users.noreply.github.com>  Mon, 05 May 2026 00:00:00 +0000
+
+wallpaper-engine-kde-plugin (1.2) unstable; urgency=medium
+
+  * Version bump to 1.2.
+
+ -- CaptSilver <591618+CaptSilver@users.noreply.github.com>  Wed, 22 Apr 2026 00:00:00 +0000
+
+wallpaper-engine-kde-plugin (1.1) unstable; urgency=medium
+
+  * Planar reflection, MSAA, HDR, geometry shaders, blur effects.
+  * SceneScript: scene property control, timers, device detection, cursor events.
+  * System audio capture, audio decoder fix.
+  * Default compiler switched to Clang, 589 unit tests.
+  * MDL/PKG v0023 support, text layer fixes.
+
+ -- CaptSilver <591618+CaptSilver@users.noreply.github.com>  Sat, 29 Mar 2026 00:00:00 +0000
+
+wallpaper-engine-kde-plugin (1.0.1) unstable; urgency=medium
+
+  * Update to version 1.0.1.
+
+ -- CaptSilver <591618+CaptSilver@users.noreply.github.com>  Sat, 07 Mar 2026 00:00:00 +0000
+
+wallpaper-engine-kde-plugin (0.1.0) unstable; urgency=medium
+
+  * Initial Debian packaging.
+  * Plasma 6 / Qt6 / KF6 support.
+  * Native C++ file operations (no Python dependency).
+
+ -- CaptSilver <591618+CaptSilver@users.noreply.github.com>  Sun, 08 Mar 2026 00:00:00 +0000

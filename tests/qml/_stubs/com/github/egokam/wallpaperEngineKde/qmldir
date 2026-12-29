@@ -1,0 +1,19 @@
+module com.github.egokam.wallpaperEngineKde
+FileHelper 1.2 FileHelper.qml
+PluginInfo 1.2 PluginInfo.qml
+MouseGrabber 1.2 MouseGrabber.qml
+MprisMonitor 1.2 MprisMonitor.qml
+TTYSwitchMonitor 1.2 TTYSwitchMonitor.qml
+ScreenSaverMonitor 1.2 ScreenSaverMonitor.qml
+SceneViewer 1.2 SceneViewer.qml
+Mpv 1.2 Mpv.qml
+WebAudioBridge 1.2 WebAudioBridge.qml
+WebUrlInterceptor 1.2 WebUrlInterceptor.qml
+singleton WebProfileRegistryStore 1.2 WebProfileRegistryStore.qml
+WebProfileRegistry 1.2 WebProfileRegistry.qml
+SafeWallpaperBridge 1.2 SafeWallpaperBridge.qml
+SafeWallpaperBridgeController 1.2 SafeWallpaperBridgeController.qml
+PlaylistManager 1.2 PlaylistManager.qml
+WekControl 1.2 WekControl.qml
+WekNotifier 1.2 WekNotifier.qml
+WekDiagnostics 1.2 WekDiagnostics.qml
