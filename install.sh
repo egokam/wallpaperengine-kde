@@ -234,7 +234,14 @@ if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/d
 fi
 
 echo 'Installed the Plasma wallpaper plugin and its linux-wallpaperengine Scene backend.'
-echo "Project library: $(cat "$config_home/wallpaperengine-kde/projects-path" 2>/dev/null || printf '%s' "$data_home/wallpaperengine-kde/projects")"
+projects_path_saved=$(cat "$config_home/wallpaperengine-kde/projects-path" 2>/dev/null || true)
+if [[ -n "$projects_path_saved" ]]; then
+    echo "Project library: $projects_path_saved"
+else
+    echo 'Wallpaper folders: put each numbered project folder (containing project.json) here:'
+    echo "  $data_home/Steam/steamapps/workshop/content/431960/"
+    echo 'Then select that parent folder under Library in WallpaperEngine KDE.'
+fi
 assets_path_saved=$(cat "$config_home/wallpaperengine-kde/assets-path" 2>/dev/null || true)
 if [[ -n "$assets_path_saved" ]]; then
     echo "Assets: $assets_path_saved"

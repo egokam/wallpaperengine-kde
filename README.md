@@ -12,41 +12,19 @@ WallpaperEngine KDE is a **KDE Plasma 6 wallpaper plugin** for Wallpaper Engine 
 
 Wallpapers that require launching a Windows executable are not supported. Compatibility also depends on the features used by each project.
 
-## Requirements
-
-- KDE Plasma 6. Plasma itself must already be installed because this project is a Plasma plugin.
-- Qt 6.7 or newer and the matching KDE/Plasma development files. The installer builds the plugin on the target computer so its Qt/QML module matches that computer's Plasma libraries.
-- A supported Linux package manager for automatic build-dependency installation: `pacman`, `apt-get`, or `dnf`. The installer asks for administrator access with `sudo` or `pkexec` when needed. Package downloads need network access unless the packages are already cached.
-- The included portable Scene renderer supports x86_64 with glibc 2.35 or newer. It carries most of its own libraries but still needs the system graphics, display, and audio stack.
-- A graphics driver with OpenGL 3.3 or newer for Scene projects.
-
-You do not need Git, WE Manager, or Steam running when installing from the release bundle. Scene wallpapers still need shared assets from a Wallpaper Engine installation. See [Shared assets](#shared-assets).
-
 ## Install
 
-### One-download release bundle
-
-Download `wallpaperengine-kde-*-linux-x86_64.tar.gz` from [GitHub Releases](https://github.com/egokam/wallpaperengine-kde/releases), extract it, then run the installer from the extracted folder:
-
 ```sh
-tar -xzf wallpaperengine-kde-*-linux-x86_64.tar.gz
-cd wallpaperengine-kde-*
-./install.sh
-```
-
-The bundle contains the plugin source, its recursive Scene source submodule, and the pinned portable `linux-wallpaperengine-kde` runtime. The installer checks the runtime archive's SHA-256 before installing it. It then installs build dependencies through the system package manager, builds against the local Plasma/Qt stack, and installs the plugin and QML module into your user directories.
-
-The CI release bundle does not contain anyone's private Steam assets. A bundle built locally with `tools/scripts/make-install-bundle.sh` includes the local root `assets/` folder when it contains `materials/`; the installer then copies those files into the plugin's user data directory.
-
-### Install from source
-
-```sh
-git clone --recurse-submodules https://github.com/egokam/wallpaperengine-kde.git
+git clone https://github.com/egokam/wallpaperengine-kde.git
 cd wallpaperengine-kde
 ./install.sh
 ```
 
-The source installer downloads the pinned Scene runtime if a usable plugin-owned copy is not installed. Use `--no-deps` only when the build dependencies are already installed:
+This is the normal install flow. The installer initializes the Scene source submodule, installs build dependencies through `pacman`, `apt-get`, or `dnf`, downloads and verifies the pinned Scene runtime, builds the Plasma plugin against the local Qt/KDE libraries, and installs the plugin into your user account. It also copies a local root `assets/` folder when one is present and detects existing Steam or WE Manager asset folders.
+
+When it finishes, the installer prints the exact folder for your wallpaper projects. On a standard Steam library, place each numbered wallpaper folder under `~/.local/share/Steam/steamapps/workshop/content/431960/`; each one needs a `project.json`. Scene projects also require shared Wallpaper Engine assets. The installer finds a local copy, but those Steam assets are not shipped in this public repository.
+
+The installer may ask for administrator access to install system build dependencies. Use `--no-deps` only if those dependencies are already installed:
 
 ```sh
 ./install.sh --no-deps
@@ -60,26 +38,22 @@ You can set custom project and asset paths during installation:
 
 `--assets-dir` must point to a shared assets directory containing `materials/`. `--projects-dir` must point to a parent folder whose direct children are wallpaper project folders.
 
+Plasma 6 must already be installed because this is a Plasma plugin. The installer builds with Qt 6.7 or newer. The portable Scene runtime supports x86_64 with glibc 2.35 or newer and needs a working graphics/display stack. A graphics driver with OpenGL 3.3 or newer is required for Scene projects.
+
 After installation, open the desktop's **Configure Desktop and Wallpaper** settings (or **System Settings → Wallpaper**) and choose **Wallpaper Type → WallpaperEngine KDE**. If the wallpaper type is not listed yet, restart Plasma or log out and back in so Plasma loads the new QML module.
 
-## Where to put wallpaper projects
+## Where to put wallpaper folders
 
-The **Library** path selected in wallpaper settings takes precedence. If it is unset, the plugin searches these default locations in order:
-
-1. The standard Linux Steam Workshop folder:
-
-   ```text
-   ~/.local/share/Steam/steamapps/workshop/content/431960/
-   ```
-
-2. `~/.steam/steam/steamapps/workshop/content/431960/`.
-3. Project folders under `~/Documents/wallpapers/wallpaper-engine-*/projects/` (including `myprojects` and `workshop`).
-4. The plugin's standalone folder: `~/.local/share/wallpaperengine-kde/projects/`.
-
-The selected library must be the **parent folder** containing the numbered project folders. For your usual Steam Workshop path, select `431960/`, not one of the numbered folders. A typical library looks like this:
+Put the numbered wallpaper folders directly inside the standard Steam Workshop directory:
 
 ```text
-431960/
+~/.local/share/Steam/steamapps/workshop/content/431960/
+```
+
+Each numbered folder is one wallpaper project and must contain `project.json`. Select the parent `431960/` folder in the plugin's **Library** setting, not an individual wallpaper folder. A typical layout looks like this:
+
+```text
+~/.local/share/Steam/steamapps/workshop/content/431960/
 ├── 1606988281/
 │   ├── project.json
 │   ├── preview.jpg
@@ -91,6 +65,8 @@ The selected library must be the **parent folder** containing the numbered proje
 ```
 
 Projects can stay where they are; the plugin does not need them copied into its own folder. To use another location, open the plugin's wallpaper settings, choose **Library**, select the parent folder, and press **Refresh**. You can also pass the folder with `--projects-dir` during installation.
+
+If Steam uses a different library, select that folder in **Library**. When no custom path is saved, the plugin also checks `~/.steam/steam/steamapps/workshop/content/431960/`, `~/Documents/wallpapers/wallpaper-engine-*/projects/`, and `~/.local/share/wallpaperengine-kde/projects/`. The installer prints the recommended Workshop path if it finds no projects.
 
 ## Shared assets
 
@@ -104,7 +80,7 @@ The installer handles assets in this order:
 
 You can instead point the plugin at an existing directory with **Assets** in the wallpaper settings or install with `--assets-dir /path/to/assets`. The plugin passes the saved path to the Scene renderer. It does not download Steam assets or create Steam symlinks.
 
-For a local install, you can place your own assets under the repository's root `assets/` directory. That directory is ignored by Git; a locally built bundle includes it, but CI-built public release bundles omit it. Do not force-add private Steam assets, Workshop downloads, or Windows Wallpaper Engine application files to the public repository. The open-source Linux renderer and its license are included separately from these assets.
+For a local install, you can place your own assets under the repository's root `assets/` directory. That directory is ignored by Git, and the installer copies it when `materials/` is present. Do not force-add Steam assets, Workshop downloads, or Windows Wallpaper Engine application files to the public repository. Steam's [Subscriber Agreement](https://store.steampowered.com/subscriber_agreement/?l=english) limits copying and redistribution of Steam content; use assets available through your own licensed installation.
 
 Web and Video projects can often play without shared Scene assets. The renderer's upstream [asset notes](https://github.com/WallpaperEngineLover/linux-wallpaperengine-kde#assets) describe its own lookup behavior.
 
@@ -120,7 +96,15 @@ The plugin runs the Scene renderer only while a Scene wallpaper is active and st
 
 ## Update
 
-Download and extract the newer release bundle, then run its `./install.sh`. It rebuilds the plugin against the current system libraries and installs the pinned renderer version that ships with that release. Your selected library path, projects, and assets stay in your home directory. Older plugin-owned renderer versions are kept so an existing installation is not silently deleted.
+From the checkout, update the source and submodule, then run the same installer:
+
+```sh
+git pull
+git submodule update --init --recursive
+./install.sh
+```
+
+The plugin rebuilds against the current system libraries and installs the pinned renderer version selected by the source. Your selected library path, projects, and assets stay in your home directory. Older plugin-owned renderer versions are kept.
 
 ## Files installed and kept
 
