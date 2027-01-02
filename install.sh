@@ -9,6 +9,7 @@ qml_rel='lib/qml/com/github/egokam/wallpaperEngineKde'
 qml_dir="$HOME/.local/$qml_rel"
 plugin_dir="$data_home/plasma/wallpapers/$plugin_id"
 env_file="$config_home/plasma-workspace/env/wallpaperengine-kde.sh"
+assets_zip_url=$(tr -d '[:space:]' < "$repo_root/ASSETS_URL")
 assets_arg=''
 projects_arg=''
 no_deps=0
@@ -96,7 +97,7 @@ as_root() {
 install_dependencies() {
     if command -v pacman >/dev/null 2>&1; then
         as_root pacman -S --needed \
-            base-devel git clang cmake ninja curl extra-cmake-modules vulkan-headers \
+            base-devel git clang cmake ninja curl unzip extra-cmake-modules vulkan-headers \
             plasma-workspace plasma5support kwindowsystem libplasma plasma-activities \
             kconfig kcoreaddons kpackage knotifications kcrash kglobalaccel ki18n kxmlgui \
             fontconfig qt6-base qt6-declarative qt6-webchannel qt6-webengine mpv lz4 \
@@ -104,7 +105,7 @@ install_dependencies() {
     elif command -v apt-get >/dev/null 2>&1; then
         as_root apt-get update
         as_root apt-get install -y \
-            git clang cmake ninja-build curl extra-cmake-modules pkg-config libvulkan-dev \
+            git clang cmake ninja-build curl unzip extra-cmake-modules pkg-config libvulkan-dev \
             libkf6package-dev libkf6config-dev libkf6notifications-dev libkf6crash-dev \
             libkf6globalaccel-dev libkf6i18n-dev libkf6xmlgui-dev libplasma-dev \
             libplasmaactivities-dev plasma-workspace-dev qt6-base-dev qt6-base-private-dev \
@@ -112,7 +113,7 @@ install_dependencies() {
             libfreetype-dev libfontconfig-dev libpulse-dev libegl-dev libgl-dev libgbm-dev
     elif command -v dnf >/dev/null 2>&1; then
         as_root dnf install -y \
-            git clang cmake ninja-build curl extra-cmake-modules vulkan-headers vulkan-loader-devel \
+            git clang cmake ninja-build curl unzip extra-cmake-modules vulkan-headers vulkan-loader-devel \
             plasma-workspace plasma5support kf6-kwindowsystem-devel libplasma-devel \
             plasma-activities-devel kf6-kpackage-devel kf6-kconfig-devel \
             kf6-knotifications-devel kf6-kcrash-devel kf6-kglobalaccel-devel \
@@ -150,7 +151,68 @@ fi
 # the installer uses a system/WE Manager copy only as a platform fallback.
 bash "$repo_root/tools/scripts/install-linux-wallpaperengine.sh"
 
+install_assets_zip() (
+    set -euo pipefail
+    local stage archive extracted assets_source assets_target
+    stage=$(mktemp -d "$data_home/wallpaperengine-kde/.assets-download.XXXXXX")
+    trap 'rm -rf -- "$stage"' EXIT
+    archive="$stage/assets.zip"
+    extracted="$stage/extracted"
+    assets_target="$data_home/wallpaperengine-kde/assets"
+
+    if ! curl --fail --location --retry 2 --connect-timeout 15 --max-time 600 \
+        --silent --show-error --output "$archive" "$assets_zip_url"; then
+        echo "Could not download shared assets from $assets_zip_url; checking local Steam/WE Manager paths instead." >&2
+        return 1
+    fi
+    if ! unzip -tq "$archive" >/dev/null; then
+        echo 'The shared-assets download is not a valid ZIP archive.' >&2
+        return 1
+    fi
+    if ! unzip -Z1 "$archive" | awk '
+        {
+            path = $0
+            gsub(/\\/, "/", path)
+            if (substr(path, 1, 1) == "/" || path ~ /^[[:alpha:]]:/) exit 1
+            count = split(path, parts, "/")
+            for (i = 1; i <= count; ++i) if (parts[i] == "..") exit 1
+        }
+    '; then
+        echo 'The shared-assets ZIP contains an unsafe path; refusing to extract it.' >&2
+        return 1
+    fi
+    mkdir -p -- "$extracted"
+    if ! unzip -q "$archive" -d "$extracted"; then
+        echo 'Could not extract the shared-assets ZIP.' >&2
+        return 1
+    fi
+    if find "$extracted" -type l -print -quit | grep -q .; then
+        echo 'The shared-assets ZIP contains symbolic links; refusing to install it.' >&2
+        return 1
+    fi
+
+    if [[ -d "$extracted/materials" ]]; then
+        assets_source=$extracted
+    elif [[ -d "$extracted/assets/materials" ]]; then
+        assets_source="$extracted/assets"
+    else
+        echo 'The shared-assets ZIP must contain materials/ or assets/materials/.' >&2
+        return 1
+    fi
+
+    if ! cp --archive --no-clobber -- "$assets_source/." "$assets_target/"; then
+        echo "Could not copy the downloaded assets into $assets_target." >&2
+        return 1
+    fi
+    if ! write_path_setting assets-path "$(realpath -e -- "$assets_target")"; then
+        echo 'Could not save the downloaded assets path.' >&2
+        return 1
+    fi
+    echo "Downloaded and installed shared assets from $assets_zip_url."
+)
+
 mkdir -p "$data_home/wallpaperengine-kde/projects" "$data_home/wallpaperengine-kde/assets"
+assets_found=0
 
 if [[ -n "$assets_arg" ]]; then
     assets_path=$(realpath -e -- "$assets_arg")
@@ -159,6 +221,7 @@ if [[ -n "$assets_arg" ]]; then
         exit 1
     fi
     write_path_setting assets-path "$assets_path"
+    assets_found=1
 elif [[ -d "$repo_root/assets/materials" ]]; then
     local_assets=$(realpath -e -- "$repo_root/assets")
     assets_path=$(realpath -e -- "$data_home/wallpaperengine-kde/assets")
@@ -167,6 +230,7 @@ elif [[ -d "$repo_root/assets/materials" ]]; then
         echo "Copied local shared assets from $local_assets to $assets_path."
     fi
     write_path_setting assets-path "$assets_path"
+    assets_found=1
 else
     # Discover existing user/Steam installations without copying or linking them.
     candidates=(
@@ -180,11 +244,20 @@ else
     for candidate in "${candidates[@]}"; do
         if [[ -d "$candidate/materials" ]]; then
             write_path_setting assets-path "$(realpath -e -- "$candidate")"
+            assets_found=1
             break
         elif [[ -L "$candidate" && ! -e "$candidate" ]]; then
             echo "Ignoring broken Wallpaper Engine assets link: $candidate -> $(readlink -- "$candidate")" >&2
         fi
     done
+fi
+
+if ((!assets_found)) && [[ -n "$assets_zip_url" ]]; then
+    if command -v curl >/dev/null 2>&1 && command -v unzip >/dev/null 2>&1; then
+        install_assets_zip || true
+    else
+        echo 'curl and unzip are required to download the configured shared-assets ZIP.' >&2
+    fi
 fi
 
 if [[ -n "$projects_arg" ]]; then

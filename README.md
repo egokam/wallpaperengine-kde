@@ -76,9 +76,9 @@ The installer handles assets in this order:
 
 1. If this checkout or extracted local bundle contains `assets/materials/`, it copies that folder tree to `~/.local/share/wallpaperengine-kde/assets/` without overwriting files already there, then saves this path for the plugin.
 2. Otherwise it checks WE Manager's `~/.local/share/linux-wallpaperengine-kde/assets/` and the usual Steam install locations. It saves the first directory that contains `materials/`.
-3. If it finds no valid assets, it creates the plugin's empty assets directory and prints a warning. Scene playback will need assets added later.
+3. If it finds no valid local assets, it reads the download address from [`ASSETS_URL`](ASSETS_URL), downloads the ZIP, checks its paths, and extracts either a top-level `materials/` tree or an `assets/materials/` tree into `~/.local/share/wallpaperengine-kde/assets/`. The configured address is `https://allowed.content.com/assets.zip`. If it cannot download or validate that archive, it prints a warning and continues the plugin installation.
 
-You can instead point the plugin at an existing directory with **Assets** in the wallpaper settings or install with `--assets-dir /path/to/assets`. The plugin passes the saved path to the Scene renderer. It does not download Steam assets or create Steam symlinks.
+You can instead point the plugin at an existing directory with **Assets** in the wallpaper settings or install with `--assets-dir /path/to/assets`. The plugin passes the saved path to the Scene renderer.
 
 For a local install, you can place your own assets under the repository's root `assets/` directory. That directory is ignored by Git, and the installer copies it when `materials/` is present. Do not force-add Steam assets, Workshop downloads, or Windows Wallpaper Engine application files to the public repository. Steam's [Subscriber Agreement](https://store.steampowered.com/subscriber_agreement/?l=english) limits copying and redistribution of Steam content; use assets available through your own licensed installation.
 
