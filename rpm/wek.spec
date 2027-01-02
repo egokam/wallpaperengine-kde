@@ -211,8 +211,8 @@ ctest --test-dir _build/tests \
 %dir %{_libdir}/qt6/qml
 %dir %{_libdir}/qt6/qml/com
 %dir %{_libdir}/qt6/qml/com/github
-%dir %{_libdir}/qt6/qml/com/github/captsilver
-%{_libdir}/qt6/qml/com/github/captsilver/wallpaperEngineKde/
+%dir %{_libdir}/qt6/qml/com/github/egokam
+%{_libdir}/qt6/qml/com/github/egokam/wallpaperEngineKde/
 # Plasma wallpaper package.
 %dir %{_datadir}/plasma
 %dir %{_datadir}/plasma/wallpapers

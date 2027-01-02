@@ -6,8 +6,9 @@ Wallpaper Plugins** dialog.
 The Store can install the Plasma wallpaper package, but this project also needs a native Qt QML
 module compiled for the user's system. The bootstrap package therefore displays setup instructions
 and includes `contents/scripts/setup.sh`. Users run that script in a terminal; it clones the public
-source with recursive submodules, installs build dependencies, builds the renderer, and installs
-the complete plugin. The downloaded package contains no Wallpaper Engine assets or projects.
+source with recursive submodules, installs build dependencies, builds the plugin, and installs the
+pinned open-source `linux-wallpaperengine-kde` Scene runtime. The Store archive contains no runtime,
+Steam assets, or wallpapers itself.
 
 Build the KPackage archive with:
 
@@ -26,4 +27,4 @@ bash ~/.local/share/plasma/wallpapers/com.github.egokam.wallpaperEngineKde/conte
 ```
 
 This removes only this plugin, its QML module, and the environment file created by the installer.
-It keeps wallpaper projects, shared assets, and saved path settings.
+It keeps the shared engine runtime, wallpaper projects, shared assets, and saved path settings.

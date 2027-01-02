@@ -107,7 +107,7 @@
       <default>100</default>
     </entry>
     <entry name="MsaaMode" type="Int">
-      <label>Anti-aliasing sample count: 0 = automatic, 1 = off, 2 = 2x, 4 = 4x</label>
+      <label>Anti-aliasing sample count: 0 = engine default, 1 = off, 2 = 2x, 4 = 4x</label>
       <default>0</default>
     </entry>
     <entry name="PresentMode" type="Int">

@@ -10,10 +10,14 @@ Rectangle {
     anchors.fill: parent
     // Per-wallpaper Background Color override: the per-wallpaper value
     // (background_color in <id>.json) falling back to the global
-    // cfg_BackgroundColor.  In Keep-Aspect-Ratio mode backend/Scene.qml
-    // sizes the renderer to the wallpaper's native aspect so this color
-    // shows through the letterbox bars instead of the renderer's own.
-    color: background.backgroundColor
+    // cfg_BackgroundColor. In-process backends use it for letterbox bars;
+    // the external Scene backend draws through its own desktop surface.
+    // The external Scene engine owns a layer-shell surface below Plasma's
+    // desktop window. Keep Plasma's wallpaper item transparent while any
+    // external Scene backend is alive so that surface remains visible through
+    // the desktop; the counter also preserves the old surface during handoff.
+    color: background.externalSceneSurfaceCount > 0
+         ? "transparent" : background.backgroundColor
     
     PluginInfo { id: pluginInfo }
     property string projectLibraryPath: wallpaper.configuration.ProjectLibraryPath || pluginInfo.default_project_path
@@ -42,8 +46,7 @@ Rectangle {
     property bool   pauseOnBatPower: wallpaper.configuration.PauseOnBatPower
     property int    pauseBatPercent: wallpaper.configuration.PauseBatPercent
     property bool   hdrOutput: wallpaper.configuration.HdrOutput
-    // 0 = automatic (the renderer tiers it by output size, pass count and how
-    // many screens are drawing), 1 = off, 2 or 4 = pinned by the user.
+    // 0 = engine default, 1 = off, 2 or 4 = a pinned sample count.
     property int    msaaMode: wallpaper.configuration.MsaaMode
     // Fraction of the display resolution the wallpaper is rendered at, with Qt
     // upscaling the result.  Nearly all of a scene's cost is per-pixel and
@@ -176,6 +179,7 @@ Rectangle {
     }
 
     property string nowBackend: ""
+    property int externalSceneSurfaceCount: 0
     // The workshop id the currently mounted backend was built for. Lets
     // applySource() tell a wallpaper swap from a same-wallpaper source edit.
     property string backendWorkshopId: ""
@@ -771,7 +775,7 @@ Rectangle {
                 break;
             case 'scene':
                 if(background.hasLib) {
-                    qmlsource = "backend/Scene.qml";
+                    qmlsource = "backend/ExternalScene.qml";
                     properties = {"assets": Common.getAssetsPath(assetsPath)};
                 } else {
                     backendLoader.loadInfoShow(i18nc("@info:status recovery copy scene plugin lib missing",

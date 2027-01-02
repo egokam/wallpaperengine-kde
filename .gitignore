@@ -30,6 +30,10 @@ cmake-build-debug
 /log.txt
 /scripts_scene/
 
+# User-owned Wallpaper Engine shared assets. The local installer and local
+# install-bundle builder may consume these, but they must not enter Git.
+/assets/
+
 # Local Claude Code project instructions — kept out of git (per repo decision).
 /CLAUDE.md
 

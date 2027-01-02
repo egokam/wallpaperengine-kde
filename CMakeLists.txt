@@ -16,6 +16,12 @@ string(STRIP "${WEK_PROJECT_VERSION}" WEK_PROJECT_VERSION)
 
 project("WallpaperEngineKde" VERSION ${WEK_PROJECT_VERSION})
 
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/ENGINE_VERSION" WEK_SCENE_ENGINE_VERSION)
+string(STRIP "${WEK_SCENE_ENGINE_VERSION}" WEK_SCENE_ENGINE_VERSION)
+if(NOT WEK_SCENE_ENGINE_VERSION MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$")
+  message(FATAL_ERROR "ENGINE_VERSION must contain a pinned linux-wallpaperengine semver")
+endif()
+
 configure_file(
   "${CMAKE_CURRENT_SOURCE_DIR}/plugin/metadata.json.in"
   "${CMAKE_CURRENT_BINARY_DIR}/metadata.json"

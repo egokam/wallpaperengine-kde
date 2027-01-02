@@ -14,6 +14,9 @@ tools/scripts/make-srpm.sh --outdir /tmp/wek-srpm
 rpmbuild --define='_topdir /tmp/wek-rpmbuild' --rebuild /tmp/wek-srpm/*.src.rpm
 ```
 
-The renderer source is a pinned GPL-2.0 submodule. `make-srpm.sh` includes the recursive source in
-the source RPM. The package includes no Wallpaper Engine assets or community projects; users must
-supply their own local files and choose their asset and project paths in the wallpaper settings.
+The legacy renderer source is a pinned GPL-2.0 submodule. `make-srpm.sh` includes the recursive
+source in the source RPM. The RPM contains the Plasma plugin, not the separate 280+ MB
+`linux-wallpaperengine-kde` runtime; install that engine through WE Manager or run
+`bash tools/scripts/install-linux-wallpaperengine.sh` from a checkout to download the pinned
+portable build. Wallpaper Engine assets and community projects are not packaged and must be
+supplied from local files.

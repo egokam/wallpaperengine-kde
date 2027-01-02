@@ -14,6 +14,7 @@
 #include "ScreenSaverMonitor.hpp"
 #include "MprisMonitor.hpp"
 #include "PluginInfo.hpp"
+#include "ExternalSceneEngine.hpp"
 #include "FileHelper.hpp"
 #include "WebAudioBridge.hpp"
 #include "WebUrlInterceptor.hpp"
@@ -105,6 +106,7 @@ public:
         if (strcmp(uri, "com.github.egokam.wallpaperEngineKde") != 0) return;
 
         qmlRegisterType<wekde::PluginInfo>(uri, WPVer[0], WPVer[1], "PluginInfo");
+        qmlRegisterType<wekde::ExternalSceneEngine>(uri, WPVer[0], WPVer[1], "ExternalSceneEngine");
         qmlRegisterType<wekde::MouseGrabber>(uri, WPVer[0], WPVer[1], "MouseGrabber");
         qmlRegisterType<scenebackend::SceneObject>(uri, WPVer[0], WPVer[1], "SceneViewer");
         qmlRegisterType<mpv::MpvObject>(uri, WPVer[0], WPVer[1], "Mpv");

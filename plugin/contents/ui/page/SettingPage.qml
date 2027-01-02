@@ -231,7 +231,7 @@ Flickable {
                 actor: ComboBox {
                     id: cbMsaaMode
                     model: [
-                        { text: i18nc("@item:inlistbox anti-aliasing", "Automatic (recommended)"), value: 0 },
+                        { text: i18nc("@item:inlistbox anti-aliasing", "Engine default"), value: 0 },
                         { text: i18nc("@item:inlistbox anti-aliasing", "Off"),                     value: 1 },
                         { text: i18nc("@item:inlistbox anti-aliasing", "2x"),                      value: 2 },
                         { text: i18nc("@item:inlistbox anti-aliasing", "4x"),                      value: 4 },
@@ -244,7 +244,7 @@ Flickable {
                     Text {
                         Layout.fillWidth: true
                         color: Kirigami.Theme.disabledTextColor
-                        text: i18nc("@info anti-aliasing help text", "Smooths edges on thin, bright shapes like rain streaks and sparks. Its cost is paid once per layer a wallpaper draws, so a busy scene on a large screen pays it hundreds of times per frame. Automatic lowers it as the screen gets larger and as more screens run wallpapers; pick a value yourself to override that. Changing this reloads the wallpaper.")
+                        text: i18nc("@info anti-aliasing help text", "Smooths edges on thin, bright shapes like rain streaks and sparks. The engine default is off; higher sample counts can cost more GPU time. Changing this reloads the wallpaper.")
                         wrapMode: Text.Wrap
                     }
                 }

@@ -25,6 +25,7 @@ Options:
   --projects-dir DIR  Use a folder containing local wallpaper project folders
   --no-deps           Skip package-manager dependency installation
   --uninstall         Remove this plugin and its QML module; keep user data
+                      and the shared linux-wallpaperengine runtime
   -h, --help          Show this help
 EOF
 }
@@ -64,7 +65,7 @@ if ((uninstall)); then
     if [[ -f "$env_file" ]] && grep -q '^# Managed by wallpaperengine-kde installer$' "$env_file"; then
         rm -f -- "$env_file"
     fi
-    echo 'Removed the WallpaperEngine KDE plugin. Project files, assets, and saved path settings were kept.'
+    echo 'Removed the WallpaperEngine KDE plugin. The shared engine, projects, assets, and saved paths were kept.'
     exit 0
 fi
 
@@ -82,15 +83,20 @@ echo "Detected KDE Plasma $plasma_version."
 as_root() {
     if ((EUID == 0)); then
         "$@"
-    else
+    elif command -v sudo >/dev/null 2>&1; then
         sudo "$@"
+    elif command -v pkexec >/dev/null 2>&1; then
+        pkexec "$@"
+    else
+        echo 'Installing system build dependencies needs administrator privileges; run as root or install sudo/pkexec.' >&2
+        return 1
     fi
 }
 
 install_dependencies() {
     if command -v pacman >/dev/null 2>&1; then
         as_root pacman -S --needed \
-            base-devel git clang cmake ninja extra-cmake-modules vulkan-headers \
+            base-devel git clang cmake ninja curl extra-cmake-modules vulkan-headers \
             plasma-workspace plasma5support kwindowsystem libplasma plasma-activities \
             kconfig kcoreaddons kpackage knotifications kcrash kglobalaccel ki18n kxmlgui \
             fontconfig qt6-base qt6-declarative qt6-webchannel qt6-webengine mpv lz4 \
@@ -98,7 +104,7 @@ install_dependencies() {
     elif command -v apt-get >/dev/null 2>&1; then
         as_root apt-get update
         as_root apt-get install -y \
-            git clang cmake ninja-build extra-cmake-modules pkg-config libvulkan-dev \
+            git clang cmake ninja-build curl extra-cmake-modules pkg-config libvulkan-dev \
             libkf6package-dev libkf6config-dev libkf6notifications-dev libkf6crash-dev \
             libkf6globalaccel-dev libkf6i18n-dev libkf6xmlgui-dev libplasma-dev \
             libplasmaactivities-dev plasma-workspace-dev qt6-base-dev qt6-base-private-dev \
@@ -106,7 +112,7 @@ install_dependencies() {
             libfreetype-dev libfontconfig-dev libpulse-dev libegl-dev libgl-dev libgbm-dev
     elif command -v dnf >/dev/null 2>&1; then
         as_root dnf install -y \
-            git clang cmake ninja-build extra-cmake-modules vulkan-headers vulkan-loader-devel \
+            git clang cmake ninja-build curl extra-cmake-modules vulkan-headers vulkan-loader-devel \
             plasma-workspace plasma5support kf6-kwindowsystem-devel libplasma-devel \
             plasma-activities-devel kf6-kpackage-devel kf6-kconfig-devel \
             kf6-knotifications-devel kf6-kcrash-devel kf6-kglobalaccel-devel \
@@ -138,6 +144,12 @@ if [[ ! -f "$repo_root/src/backend_scene/CMakeLists.txt" ]]; then
     exit 1
 fi
 
+# The Plasma package controls the renderer, but Scene rendering is performed
+# by the open-source linux-wallpaperengine process. Install the pinned build
+# beside this plugin's user data to keep its command-line interface stable;
+# the installer uses a system/WE Manager copy only as a platform fallback.
+bash "$repo_root/tools/scripts/install-linux-wallpaperengine.sh"
+
 mkdir -p "$data_home/wallpaperengine-kde/projects" "$data_home/wallpaperengine-kde/assets"
 
 if [[ -n "$assets_arg" ]]; then
@@ -147,18 +159,30 @@ if [[ -n "$assets_arg" ]]; then
         exit 1
     fi
     write_path_setting assets-path "$assets_path"
+elif [[ -d "$repo_root/assets/materials" ]]; then
+    local_assets=$(realpath -e -- "$repo_root/assets")
+    assets_path=$(realpath -e -- "$data_home/wallpaperengine-kde/assets")
+    if [[ "$local_assets" != "$assets_path" ]]; then
+        cp --archive --no-clobber -- "$local_assets/." "$assets_path/"
+        echo "Copied local shared assets from $local_assets to $assets_path."
+    fi
+    write_path_setting assets-path "$assets_path"
 else
-    # Discover old user installations without copying or linking their files.
+    # Discover existing user/Steam installations without copying or linking them.
     candidates=(
         "$data_home/linux-wallpaperengine-kde/assets"
         "$data_home/Steam/steamapps/common/wallpaper_engine/assets"
+        "$HOME/.local/share/Steam/steamapps/common/wallpaper_engine/assets"
         "$HOME/.steam/steam/steamapps/common/wallpaper_engine/assets"
         "$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common/wallpaper_engine/assets"
+        "$data_home/wallpaperengine-kde/assets"
     )
     for candidate in "${candidates[@]}"; do
         if [[ -d "$candidate/materials" ]]; then
             write_path_setting assets-path "$(realpath -e -- "$candidate")"
             break
+        elif [[ -L "$candidate" && ! -e "$candidate" ]]; then
+            echo "Ignoring broken Wallpaper Engine assets link: $candidate -> $(readlink -- "$candidate")" >&2
         fi
     done
 fi
@@ -209,8 +233,14 @@ if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/d
     esac
 fi
 
-echo 'Installed the Plasma wallpaper plugin and native Scene renderer.'
+echo 'Installed the Plasma wallpaper plugin and its linux-wallpaperengine Scene backend.'
 echo "Project library: $(cat "$config_home/wallpaperengine-kde/projects-path" 2>/dev/null || printf '%s' "$data_home/wallpaperengine-kde/projects")"
-echo "Assets: $(cat "$config_home/wallpaperengine-kde/assets-path" 2>/dev/null || printf '%s' "$data_home/wallpaperengine-kde/assets")"
+assets_path_saved=$(cat "$config_home/wallpaperengine-kde/assets-path" 2>/dev/null || true)
+if [[ -n "$assets_path_saved" ]]; then
+    echo "Assets: $assets_path_saved"
+else
+    echo 'Assets: not found. Scene wallpapers need a valid assets folder containing materials/.'
+    echo 'Install Wallpaper Engine through Steam or pass its local assets folder with --assets-dir.'
+fi
 echo 'Open Configure Desktop and Wallpaper → Wallpaper Type → WallpaperEngine KDE.'
 echo 'Restart Plasma or log out and back in if the plugin does not appear immediately.'
