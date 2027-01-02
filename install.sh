@@ -96,7 +96,8 @@ as_root() {
 
 install_dependencies() {
     if command -v pacman >/dev/null 2>&1; then
-        as_root pacman -S --needed \
+        echo 'Arch Linux requires a full system sync for supported package upgrades; pacman will review and apply system updates along with these dependencies.'
+        as_root pacman -Syu --needed \
             base-devel git clang cmake ninja curl unzip extra-cmake-modules vulkan-headers \
             plasma-workspace plasma5support kwindowsystem libplasma plasma-activities \
             kconfig kcoreaddons kpackage knotifications kcrash kglobalaccel ki18n kxmlgui \

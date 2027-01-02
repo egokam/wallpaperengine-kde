@@ -20,9 +20,11 @@ cd wallpaperengine-kde
 ./install.sh
 ```
 
-This is the normal install flow. The installer initializes the Scene source submodule, installs build dependencies through `pacman`, `apt-get`, or `dnf`, downloads and verifies the pinned Scene runtime, builds the Plasma plugin against the local Qt/KDE libraries, and installs the plugin into your user account. It also copies a local root `assets/` folder when one is present and detects existing Steam or WE Manager asset folders.
+This is the normal install flow. The installer initializes the Scene source submodule, installs build dependencies through `pacman`, `apt-get`, or `dnf`, downloads and verifies the pinned Scene runtime, builds the Plasma plugin against the local Qt/KDE libraries, and installs the plugin into your user account. It copies a local root `assets/` folder when present, uses existing Steam or WE Manager assets when found, or downloads the ZIP configured in `ASSETS_URL`.
 
-When it finishes, the installer prints the exact folder for your wallpaper projects. On a standard Steam library, place each numbered wallpaper folder under `~/.local/share/Steam/steamapps/workshop/content/431960/`; each one needs a `project.json`. Scene projects also require shared Wallpaper Engine assets. The installer finds a local copy, but those Steam assets are not shipped in this public repository.
+On Arch Linux, the installer runs `pacman -Syu --needed` because Arch does not support partial upgrades. Pacman will show the full system update and dependency transaction for review before applying it. Other supported package managers install the required dependencies without requesting a full distribution upgrade.
+
+When it finishes, the installer prints the exact folder for your wallpaper projects. On a standard Steam library, place each numbered wallpaper folder under `~/.local/share/Steam/steamapps/workshop/content/431960/`; each one needs a `project.json`. Scene projects also require shared Wallpaper Engine assets. The installer finds a local copy or tries the configured ZIP, but Steam assets are not shipped in this public repository.
 
 The installer may ask for administrator access to install system build dependencies. Use `--no-deps` only if those dependencies are already installed:
 
